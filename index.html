@@ -44,7 +44,12 @@ label.f{display:block;font-size:13px;color:var(--mute);margin-bottom:4px}
 .note{font-size:13px;color:var(--mute)}
 .warnbox{border:1px solid #6b4a12;background:#2a1d08;color:#ffd58a;border-radius:12px;padding:10px 12px;font-size:13px}
 /* BPM */
-#tap{display:flex;flex-direction:column;align-items:center;justify-content:center;width:100%;min-height:52vh;border-radius:26px;background:radial-gradient(circle at 50% 40%,#3b0d18,#1b1013 70%);border:2px solid var(--line);touch-action:manipulation;position:relative;overflow:hidden;padding:20px}
+#tap{display:flex;flex-direction:column;align-items:center;justify-content:center;width:100%;min-height:52vh;border-radius:26px;background:radial-gradient(circle at 50% 40%,#3b0d18,#1b1013 70%);border:2px solid var(--line);touch-action:pan-y;position:relative;overflow:hidden;padding:20px;transition:background .25s,border-color .25s}
+.rpm #tap{background:radial-gradient(circle at 50% 40%,#0d2a4a,#0f1520 70%);border-color:#1f3b5c}
+.rpm #tap .heart{color:var(--blue)}
+#fcTitle{color:var(--red2)}
+.rpm #fcTitle{color:var(--blue)}
+#dots{display:flex;gap:8px;margin-top:14px}#dots span{font-size:12px;font-weight:700;padding:3px 10px;border-radius:10px;border:1px solid var(--line);color:var(--mute)}#dots span.on{background:var(--red);border-color:var(--red);color:#fff}.rpm #dots span.on{background:var(--blue);border-color:var(--blue);color:#06121f}
 #tap .heart{width:84px;height:84px;color:var(--red);transition:transform .08s}
 #tap.beat .heart{transform:scale(1.25)}
 #bpm{font-size:clamp(84px,30vw,150px);font-weight:800;line-height:1;letter-spacing:-.04em;font-variant-numeric:tabular-nums;margin-top:8px}
@@ -111,20 +116,22 @@ h2{font-size:18px;margin:18px 0 8px}
     <button data-sp="cat" aria-pressed="false">Chat</button>
   </div>
   <div style="height:10px"></div>
+  <div id="fcTitle" style="font-weight:700;text-align:center;margin-bottom:6px">Fréquence cardiaque</div>
   <button id="tap" aria-label="Taper au rythme du cœur">
     <svg class="heart" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 21s-7.5-4.6-9.6-9.3C.9 8.3 3 4.5 6.7 4.5c2.1 0 3.6 1.1 4.3 2.4h2c.7-1.3 2.2-2.4 4.3-2.4 3.7 0 5.8 3.8 4.3 7.2C19.5 16.4 12 21 12 21z"/></svg>
     <div id="bpm">--</div>
     <div id="bpmu">bpm</div>
     <div id="taphint">Tapez à chaque battement</div>
+    <div id="dots"><span data-m="bpm">FC</span><span data-m="rpm">FR</span></div>
   </button>
   <div id="rangebar"><div class="zone" id="zone"></div><div class="mk" id="mk"></div></div>
-  <div class="scale"><span>0</span><span>100</span><span>200</span><span>300</span></div>
+  <div class="scale" id="scale"></div>
   <div class="card" style="margin-top:12px">
     <div class="row" style="justify-content:space-between">
       <div><div class="lbl">Valeurs usuelles au repos</div><div id="refTxt" style="font-weight:700"></div></div>
       <div id="status" style="text-align:right"></div>
     </div>
-    <div class="note" style="margin-top:6px">Moyenne des 6 derniers taps. Le dernier résultat reste affiché ; une nouvelle mesure repart de zéro après 15 s sans tap. Plage mesurable 5 à 300 bpm. Valeurs indicatives.</div>
+    <div class="note" style="margin-top:6px" id="fcNote"></div>
   </div>
 </section>
 
@@ -270,27 +277,46 @@ document.addEventListener('visibilitychange',()=>{if(document.visibilityState===
 let wakeArmed=false;
 document.addEventListener('pointerdown',()=>{if(!wakeArmed){wakeArmed=true;keepAwake()}},{once:false,passive:true});
 
-/* ---------- FRÉQUENCE (tap) ---------- */
-const REF={dogL:{n:'Chien > 20 kg',lo:60,hi:120},dogS:{n:'Chien < 20 kg',lo:70,hi:160},pup:{n:'Chiot',lo:120,hi:220},cat:{n:'Chat',lo:140,hi:220}};
-let sp=store.get('sp','dogS'),taps=[],lastBpm=null;
-function setSp(v){sp=v;store.set('sp',v);$$('#spSeg button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.sp===v));const r=REF[v];$('#refTxt').textContent=r.n+' : '+r.lo+' à '+r.hi+' bpm';$('#zone').style.left=(r.lo/300*100)+'%';$('#zone').style.width=((r.hi-r.lo)/300*100)+'%';paintBpm()}
+/* ---------- FRÉQUENCE (tap) : FC (bpm, rouge) / FR (rpm, bleu) ---------- */
+const REF={dogL:{n:'Chien > 20 kg',bpm:[60,120],rpm:[10,30]},dogS:{n:'Chien < 20 kg',bpm:[70,160],rpm:[15,30]},pup:{n:'Chiot',bpm:[120,220],rpm:[15,40]},cat:{n:'Chat',bpm:[140,220],rpm:[20,40]}};
+const MODES={bpm:{u:'bpm',min:5,max:300,gap:15000,lo:'Bradycardie',hi:'Tachycardie',tick:[0,100,200,300],t:'Fréquence cardiaque',hint:'Tapez à chaque battement',lab:'Taper au rythme du cœur',
+  ico:'<path d="M12 21s-7.5-4.6-9.6-9.3C.9 8.3 3 4.5 6.7 4.5c2.1 0 3.6 1.1 4.3 2.4h2c.7-1.3 2.2-2.4 4.3-2.4 3.7 0 5.8 3.8 4.3 7.2C19.5 16.4 12 21 12 21z"/>'},
+ rpm:{u:'rpm',min:2,max:160,gap:35000,lo:'Bradypnée',hi:'Tachypnée',tick:[0,40,80,120,160],t:'Fréquence respiratoire',hint:'Tapez à chaque inspiration',lab:'Taper à chaque inspiration',
+  ico:'<path d="M11 3h2v7.5l2.2 1.6C15.6 8 17 5.5 19 5.5c2.2 0 3 4 3 8.5 0 3.7-.8 6-2.6 6-2.4 0-5.4-1.6-5.4-5.4v-1.8L12 11.4l-2 1.4v1.8C10 18.4 7 20 4.6 20 2.8 20 2 17.7 2 14c0-4.5.8-8.5 3-8.5 2 0 3.4 2.5 3.8 6.6L11 10.5z"/>'}};
+let sp=store.get('sp','dogS'),fm=store.get('fm','bpm');
+const FS={bpm:{taps:[],last:null},rpm:{taps:[],last:null}};
+const tapEl=$('#tap');let down=null;
+function setSp(v){sp=v;store.set('sp',v);$$('#spSeg button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.sp===v));paintFc()}
 $$('#spSeg button').forEach(b=>b.addEventListener('click',()=>setSp(b.dataset.sp)));
-function paintBpm(){const st=$('#status'),mk=$('#mk');if(lastBpm==null){st.textContent='';mk.style.display='none';return}
-  const r=REF[sp];mk.style.display='block';mk.style.left=Math.min(100,lastBpm/300*100)+'%';
-  if(lastBpm<r.lo){st.textContent='Bradycardie';st.style.color='var(--blue)'}else if(lastBpm>r.hi){st.textContent='Tachycardie';st.style.color='var(--warn)'}else{st.textContent='Dans les normes';st.style.color='var(--ok)'}}
-const tapEl=$('#tap');
-tapEl.addEventListener('pointerdown',e=>{e.preventDefault();const t=performance.now();
-  if(taps.length&&t-taps[taps.length-1]>15000)taps=[];
-  taps.push(t);if(taps.length>6)taps.shift();
+function paintFc(){const M=MODES[fm],S=FS[fm],r=REF[sp][fm],st=$('#status'),mk=$('#mk');
+  document.documentElement.classList.toggle('rpm',fm==='rpm');
+  $('#fcTitle').textContent=M.t;$('#bpmu').textContent=M.u;$('#tap .heart').innerHTML=M.ico;tapEl.setAttribute('aria-label',M.lab);
+  $$('#dots span').forEach(d=>d.classList.toggle('on',d.dataset.m===fm));
+  $('#scale').innerHTML=M.tick.map(x=>'<span>'+x+'</span>').join('');
+  $('#refTxt').textContent=REF[sp].n+' : '+r[0]+' à '+r[1]+' '+M.u;
+  $('#zone').style.left=(r[0]/M.max*100)+'%';$('#zone').style.width=((r[1]-r[0])/M.max*100)+'%';
+  $('#fcNote').textContent='Moyenne des 6 derniers taps. Le dernier résultat reste affiché ; une nouvelle mesure repart de zéro après '+(M.gap/1000)+' s sans tap. Plage mesurable '+M.min+' à '+M.max+' '+M.u+'. Valeurs indicatives. Glissez le cadre vers la gauche ou la droite pour passer en '+(fm==='bpm'?'fréquence respiratoire':'fréquence cardiaque')+'.';
+  $('#bpm').textContent=S.last==null?'--':S.last;
+  $('#taphint').textContent=S.last==null?M.hint:'Dernier résultat. Tapez pour une nouvelle mesure';
+  if(S.last==null){st.textContent='';mk.style.display='none';return}
+  mk.style.display='block';mk.style.left=Math.min(100,S.last/M.max*100)+'%';
+  if(S.last<r[0]){st.textContent=M.lo;st.style.color='var(--blue)'}else if(S.last>r[1]){st.textContent=M.hi;st.style.color='var(--warn)'}else{st.textContent='Dans les normes';st.style.color='var(--ok)'}}
+function setFm(m){fm=m;store.set('fm',m);paintFc()}
+tapEl.addEventListener('pointerdown',e=>{e.preventDefault();const M=MODES[fm],S=FS[fm],t=performance.now();down={x:e.clientX,y:e.clientY,prev:S.last};
+  if(S.taps.length&&t-S.taps[S.taps.length-1]>M.gap)S.taps=[];
+  S.taps.push(t);if(S.taps.length>6)S.taps.shift();
   tapEl.classList.add('beat');setTimeout(()=>tapEl.classList.remove('beat'),90);
-  try{audio();beep(ctx.currentTime,1200,0.05,0.15)}catch(_){}
-  if(taps.length<2){$('#taphint').textContent=lastBpm!=null?'Nouvelle mesure… continuez':'Continuez à taper…';return}
-  const bpm=60000*(taps.length-1)/(taps[taps.length-1]-taps[0]);
-  if(bpm<5||bpm>300){$('#taphint').textContent='Hors plage (5 à 300 bpm)';return}
-  lastBpm=Math.round(bpm);$('#bpm').textContent=lastBpm;
-  $('#taphint').textContent=taps.length<6?'Moyenne sur '+taps.length+' taps… continuez':'Moyenne des 6 derniers taps';paintBpm()});
+  try{audio();beep(ctx.currentTime,fm==='bpm'?1200:700,0.05,0.15)}catch(_){}
+  if(S.taps.length<2){$('#taphint').textContent=S.last!=null?'Nouvelle mesure… continuez':'Continuez à taper…';return}
+  const v=60000*(S.taps.length-1)/(S.taps[S.taps.length-1]-S.taps[0]);
+  if(v<M.min||v>M.max){$('#taphint').textContent='Hors plage ('+M.min+' à '+M.max+' '+M.u+')';return}
+  S.last=Math.round(v);paintFc();
+  $('#taphint').textContent=S.taps.length<6?'Moyenne sur '+S.taps.length+' taps… continuez':'Moyenne des 6 derniers taps'});
+tapEl.addEventListener('pointerup',e=>{if(!down)return;const dx=e.clientX-down.x,dy=e.clientY-down.y,prev=down.prev;down=null;
+  if(Math.abs(dx)>50&&Math.abs(dx)>1.5*Math.abs(dy)){FS[fm].taps.pop();FS[fm].last=prev;setFm(fm==='bpm'?'rpm':'bpm')}});
+tapEl.addEventListener('pointercancel',()=>down=null);
 tapEl.addEventListener('click',e=>e.preventDefault());
-setInterval(()=>{if(taps.length&&performance.now()-taps[taps.length-1]>15000){taps=[];if(lastBpm!=null)$('#taphint').textContent='Dernier résultat. Tapez pour une nouvelle mesure'}},1000);
+setInterval(()=>{for(const m in FS){const S=FS[m];if(S.taps.length&&performance.now()-S.taps[S.taps.length-1]>MODES[m].gap){S.taps=[];if(m===fm&&S.last!=null)$('#taphint').textContent='Dernier résultat. Tapez pour une nouvelle mesure'}}},1000);
 
 /* ---------- DOSES (RECOVER 2024) ---------- */
 const DRUGS=[
