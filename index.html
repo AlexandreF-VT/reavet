@@ -1,0 +1,437 @@
+<!DOCTYPE html>
+<html lang="fr" data-theme="dark">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
+<title>ReaVet</title>
+<meta name="claude:search" content="ReaVet est une application vétérinaire en français pour iPhone. Elle mesure la fréquence cardiaque en tapant l'écran et guide une réanimation cardio-pulmonaire du chien et du chat selon RECOVER 2024, avec métronome sonore, voix, minuteur de cycles et doses calculées selon le poids. Interface sombre à gros boutons.">
+<meta name="theme-color" content="#0d0709">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="ReaVet">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<style>
+:root{color-scheme:dark;--bg:#0d0709;--card:#1b1013;--line:#3a2228;--ink:#f6eef0;--mute:#b49aa1;--red:#e3203f;--red2:#ff4a66;--ok:#3ccf8e;--warn:#ffb020;--blue:#5aa9ff}
+*{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
+html,body{height:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.45 -apple-system,BlinkMacSystemFont,"SF Pro Text","Segoe UI",Roboto,sans-serif;overflow-x:clip;-webkit-user-select:none;user-select:none;overscroll-behavior:none}
+button,input,select{font:inherit;color:inherit}
+button{cursor:pointer;border:0;border-radius:14px;min-height:48px;padding:10px 16px;background:var(--card);border:1px solid var(--line);font-weight:600}
+button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid var(--blue);outline-offset:2px}
+button.pri{background:var(--red);border-color:var(--red);color:#fff}
+button.ghost{background:transparent}
+input,select{background:#120a0d;border:1px solid var(--line);border-radius:12px;padding:10px 12px;font-size:17px;min-height:48px;width:100%}
+.app{display:flex;flex-direction:column;height:100%;padding-top:env(safe-area-inset-top)}
+header{display:flex;align-items:center;gap:10px;padding:10px 16px 6px}
+header h1{font-size:22px;margin:0;letter-spacing:-.02em}
+header h1 b{color:var(--red2)}
+header .sub{margin-left:auto;color:var(--mute);font-size:13px}
+main{flex:1;overflow-y:auto;padding:6px 16px 16px;-webkit-overflow-scrolling:touch}
+nav{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));border-top:1px solid var(--line);background:#120a0d;padding-bottom:env(safe-area-inset-bottom)}
+nav button{border:0;border-radius:0;background:none;color:var(--mute);min-height:58px;font-size:14px;display:flex;flex-direction:column;align-items:center;gap:2px;padding:8px 4px}
+nav button svg{width:24px;height:24px}
+nav button[aria-current=true]{color:var(--red2)}
+section[hidden]{display:none!important}
+.card{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:14px}
+.row{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+.grid2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+label.f{display:block;font-size:13px;color:var(--mute);margin-bottom:4px}
+.seg{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);background:#120a0d;border:1px solid var(--line);border-radius:14px;padding:3px;gap:3px}
+.seg button{border:0;min-height:42px;border-radius:11px;background:none;color:var(--mute);font-size:15px;padding:6px 4px}
+.seg button[aria-pressed=true]{background:var(--red);color:#fff}
+.note{font-size:13px;color:var(--mute)}
+.warnbox{border:1px solid #6b4a12;background:#2a1d08;color:#ffd58a;border-radius:12px;padding:10px 12px;font-size:13px}
+/* BPM */
+#tap{display:flex;flex-direction:column;align-items:center;justify-content:center;width:100%;min-height:52vh;border-radius:26px;background:radial-gradient(circle at 50% 40%,#3b0d18,#1b1013 70%);border:2px solid var(--line);touch-action:manipulation;position:relative;overflow:hidden;padding:20px}
+#tap .heart{width:84px;height:84px;color:var(--red);transition:transform .08s}
+#tap.beat .heart{transform:scale(1.25)}
+#bpm{font-size:clamp(84px,30vw,150px);font-weight:800;line-height:1;letter-spacing:-.04em;font-variant-numeric:tabular-nums;margin-top:8px}
+#bpmu{font-size:18px;color:var(--mute);font-weight:600}
+#taphint{color:var(--mute);margin-top:10px;font-size:15px;text-align:center}
+#rangebar{position:relative;height:14px;border-radius:8px;background:#120a0d;border:1px solid var(--line);margin:22px 0 6px}
+#rangebar .zone{position:absolute;top:0;bottom:0;background:rgba(60,207,142,.35);border-left:2px solid var(--ok);border-right:2px solid var(--ok)}
+#rangebar .mk{position:absolute;top:-6px;width:4px;height:24px;margin-left:-2px;background:#fff;border-radius:2px;display:none}
+.scale{display:flex;justify-content:space-between;font-size:12px;color:var(--mute)}
+#status{font-weight:700}
+/* RCP */
+.big{font-size:clamp(44px,14vw,72px);font-weight:800;font-variant-numeric:tabular-nums;letter-spacing:-.03em;line-height:1}
+.lbl{font-size:12px;color:var(--mute);text-transform:none}
+#phase{border-radius:22px;padding:18px 14px;text-align:center;transition:background .2s}
+#phase.comp{background:#3b0d18;border:2px solid var(--red)}
+#phase.vent{background:#0d2440;border:2px solid var(--blue)}
+#phase.pause{background:#3a2a06;border:2px solid var(--warn)}
+#phase.susp{background:#222;border:2px solid #555}
+#phT{font-size:28px;font-weight:800;margin:0}
+#phS{font-size:16px;color:#f1d7dd;margin-top:4px;min-height:22px}
+#pulse{width:22px;height:22px;border-radius:50%;background:var(--red);display:inline-block;vertical-align:middle;margin-right:8px;opacity:.25;transition:opacity .06s}
+#pulse.on{opacity:1}
+#count{font-size:56px;font-weight:800;font-variant-numeric:tabular-nums;line-height:1.1}
+.checks{list-style:none;padding:0;margin:10px 0 0;text-align:left;display:grid;gap:6px}
+.checks li{background:rgba(0,0,0,.25);border-radius:10px;padding:8px 10px;font-size:15px}
+.checks li b{color:#ffd58a}
+.timers{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin:10px 0}
+.timers .card{padding:10px;text-align:center}
+.timers .v{font-size:26px;font-weight:800;font-variant-numeric:tabular-nums}
+#epiCard.due{border-color:var(--warn);background:#2a1d08}
+.ctrl{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin-top:10px}
+/* doses */
+.dl{display:grid;gap:8px}
+.dose{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:2px 10px;align-items:center;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:10px 12px}
+.dose .n{font-weight:700}
+.dose .v{text-align:right;font-weight:800;font-size:20px;font-variant-numeric:tabular-nums;color:var(--red2)}
+.dose .m{font-size:13px;color:var(--mute)}
+.dose .c{text-align:right;font-size:13px;color:var(--mute)}
+.dose .c button{min-height:30px;padding:2px 8px;font-size:13px;border-radius:8px}
+.dose.ep .v{color:var(--warn)}
+h2{font-size:18px;margin:18px 0 8px}
+.sheet{position:fixed;inset:0;background:rgba(0,0,0,.6);display:flex;align-items:flex-end;z-index:10}
+.sheet[hidden]{display:none}
+.sheet .in{background:var(--bg);border-top:1px solid var(--line);border-radius:22px 22px 0 0;width:100%;max-height:88vh;overflow-y:auto;padding:16px 16px calc(16px + env(safe-area-inset-bottom))}
+.toast{position:fixed;left:50%;top:calc(12px + env(safe-area-inset-top));transform:translateX(-50%);background:#2a1d08;border:1px solid var(--warn);color:#ffd58a;padding:10px 16px;border-radius:12px;z-index:20;font-weight:600;max-width:92vw;text-align:center}
+.toast[hidden]{display:none}
+@media (prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+<div class="app">
+<header>
+  <h1>Rea<b>Vet</b></h1>
+  <span class="sub" id="wl">Écran : normal</span>
+</header>
+<main>
+
+<!-- ============ FRÉQUENCE ============ -->
+<section id="v-fc">
+  <div class="seg" id="spSeg" role="group" aria-label="Espèce">
+    <button data-sp="dogL" aria-pressed="false">Chien &gt;20 kg</button>
+    <button data-sp="dogS" aria-pressed="true">Chien &lt;20 kg</button>
+    <button data-sp="pup" aria-pressed="false">Chiot</button>
+    <button data-sp="cat" aria-pressed="false">Chat</button>
+  </div>
+  <div style="height:10px"></div>
+  <button id="tap" aria-label="Taper au rythme du cœur">
+    <svg class="heart" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 21s-7.5-4.6-9.6-9.3C.9 8.3 3 4.5 6.7 4.5c2.1 0 3.6 1.1 4.3 2.4h2c.7-1.3 2.2-2.4 4.3-2.4 3.7 0 5.8 3.8 4.3 7.2C19.5 16.4 12 21 12 21z"/></svg>
+    <div id="bpm">--</div>
+    <div id="bpmu">bpm</div>
+    <div id="taphint">Tapez à chaque battement</div>
+  </button>
+  <div id="rangebar"><div class="zone" id="zone"></div><div class="mk" id="mk"></div></div>
+  <div class="scale"><span>0</span><span>100</span><span>200</span><span>300</span></div>
+  <div class="card" style="margin-top:12px">
+    <div class="row" style="justify-content:space-between">
+      <div><div class="lbl">Valeurs usuelles au repos</div><div id="refTxt" style="font-weight:700"></div></div>
+      <div id="status" style="text-align:right"></div>
+    </div>
+    <div class="note" style="margin-top:6px">Moyenne des 6 derniers taps. Le dernier résultat reste affiché ; une nouvelle mesure repart de zéro après 15 s sans tap. Plage mesurable 5 à 300 bpm. Valeurs indicatives.</div>
+  </div>
+</section>
+
+<!-- ============ RCP ============ -->
+<section id="v-rcp" hidden>
+  <div id="rcpSetup">
+    <div class="grid2">
+      <div><label class="f" for="w">Poids (kg)</label><input id="w" type="number" inputmode="decimal" min="0.1" max="120" step="0.1" placeholder="ex. 12,5"></div>
+      <div><label class="f" for="sp">Espèce</label><select id="sp"><option value="dog">Chien</option><option value="cat">Chat</option></select></div>
+    </div>
+    <div style="height:12px"></div>
+    <label class="f">Ventilation</label>
+    <div class="seg" id="modeSeg" role="group" aria-label="Mode de ventilation">
+      <button data-m="intub" aria-pressed="true">Intubé : 10/min continu</button>
+      <button data-m="r302" aria-pressed="false">Non intubé : 30:2</button>
+    </div>
+    <div style="height:12px"></div>
+    <div class="grid2">
+      <div><label class="f" for="rate">Compressions / min</label><select id="rate"><option>100</option><option selected>110</option><option>120</option></select></div>
+      <div><label class="f" for="pdur">Durée de pause (s)</label><select id="pdur"><option>10</option><option selected>15</option><option>20</option><option>30</option></select></div>
+    </div>
+    <div style="height:12px"></div>
+    <div class="grid2">
+      <div><label class="f" for="vol">Volume</label><input id="vol" type="range" min="0" max="1" step="0.05" value="0.9" style="padding:0"></div>
+      <div><label class="f">Voix française</label><div class="seg" id="voiceSeg"><button data-v="1" aria-pressed="true">Oui</button><button data-v="0" aria-pressed="false">Non</button></div></div>
+    </div>
+    <div style="height:16px"></div>
+    <button class="pri" id="start" style="width:100%;min-height:64px;font-size:20px">Démarrer la RCP</button>
+    <div style="height:10px"></div>
+    <button id="testSound" class="ghost" style="width:100%">Tester les sons</button>
+    <div class="card" style="margin-top:14px">
+      <div style="font-weight:700;margin-bottom:6px">Protocole RECOVER 2024</div>
+      <ul class="note" style="margin:0;padding-left:18px">
+        <li>Cycles de 2 min, 100 à 120 compressions/min, 1/3 à 1/2 du thorax, relâchement complet.</li>
+        <li>Intubé : 10 ventilations/min, Ti 1 s, ~10 mL/kg, sans interrompre les compressions.</li>
+        <li>Non intubé : 30 compressions puis 2 ventilations, intuber dès que possible.</li>
+        <li>Entre les cycles : changer de masseur, ECG et pouls en moins de 10 s, POCUS cardiaque bref.</li>
+        <li>Adrénaline 0,01 mg/kg un cycle sur deux (toutes les 3 à 5 min).</li>
+      </ul>
+    </div>
+  </div>
+
+  <div id="rcpRun" hidden>
+    <div id="phase" class="comp">
+      <div class="lbl" id="cyc">Cycle 1</div>
+      <p id="phT"><span id="pulse"></span>Compressions</p>
+      <div id="count"></div>
+      <div id="phS"></div>
+      <ul class="checks" id="checks" hidden></ul>
+    </div>
+    <div class="timers">
+      <div class="card"><div class="lbl">Depuis le début</div><div class="v" id="tTot">0:00</div></div>
+      <div class="card"><div class="lbl" id="tCycL">Fin du cycle</div><div class="v" id="tCyc">2:00</div></div>
+      <div class="card" id="epiCard"><div class="lbl">Dernière adré.</div><div class="v" id="tEpi">—</div></div>
+    </div>
+    <div class="ctrl">
+      <button class="pri" id="epiBtn">Adrénaline faite<br><span id="epiDose" style="font-weight:500;font-size:14px"></span></button>
+      <button id="dosesBtn">Doses<br><span style="font-weight:500;font-size:14px" id="wTag"></span></button>
+      <button id="pauseNow">Pause / contrôle maintenant</button>
+      <button id="resumeBtn">Reprendre compressions</button>
+      <button id="suspBtn">Suspendre</button>
+      <button id="stopBtn" style="border-color:var(--red);color:var(--red2)">Terminer (RACS / arrêt)</button>
+    </div>
+    <div class="ctrl"><button id="modeBtn" style="grid-column:1/-1">Passer en mode intubé</button></div>
+  </div>
+</section>
+
+<!-- ============ DOSES ============ -->
+<section id="v-doses" hidden>
+  <div class="grid2">
+    <div><label class="f" for="w2">Poids (kg)</label><input id="w2" type="number" inputmode="decimal" min="0.1" max="120" step="0.1" placeholder="ex. 12,5"></div>
+    <div><label class="f" for="sp2">Espèce</label><select id="sp2"><option value="dog">Chien</option><option value="cat">Chat</option></select></div>
+  </div>
+  <div id="doseOut"></div>
+</section>
+
+</main>
+<nav>
+  <button data-v="fc" aria-current="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 12h4l2-5 4 10 2-5h6"/></svg>Fréquence</button>
+  <button data-v="rcp" aria-current="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 20s-7-4.3-9-8.7C1.6 8 3.6 4.5 7 4.5c2 0 3.4 1 4.1 2.3h1.8C13.6 5.5 15 4.5 17 4.5c3.4 0 5.4 3.5 4 6.8C19 15.7 12 20 12 20z"/><path d="M12 9v6M9 12h6"/></svg>RCP</button>
+  <button data-v="doses" aria-current="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 2l4 4M17 7l3-3M19 9L9 19l-4 1 1-4L16 6zM5 19l-3 3"/></svg>Doses</button>
+</nav>
+</div>
+
+<div class="sheet" id="sheet" hidden><div class="in">
+  <div class="row" style="justify-content:space-between"><h2 style="margin:0">Doses</h2><button id="closeSheet">Fermer</button></div>
+  <div id="doseSheet"></div>
+</div></div>
+<div class="sheet" id="concSheet" hidden><div class="in">
+  <h2 style="margin-top:0" id="concT">Concentration</h2>
+  <label class="f" for="concIn" id="concL"></label>
+  <input id="concIn" type="number" inputmode="decimal" step="any">
+  <div class="row" style="margin-top:12px"><button class="pri" id="concOk" style="flex:1">Enregistrer</button><button id="concReset" style="flex:1">Valeur par défaut</button><button id="concCancel" style="flex:1">Annuler</button></div>
+</div></div>
+<div class="toast" id="toast" hidden></div>
+
+<script>
+{
+const $=s=>document.querySelector(s), $$=s=>[...document.querySelectorAll(s)];
+const store={get(k,d){try{const v=localStorage.getItem('reavet.'+k);return v==null?d:JSON.parse(v)}catch(e){return d}},set(k,v){try{localStorage.setItem('reavet.'+k,JSON.stringify(v))}catch(e){}}};
+const fmt=(x,dp)=>{if(!isFinite(x))return '—';let d=dp!=null?dp:(x>=100?0:x>=10?1:x>=1?2:x>=0.1?2:3);let r=x.toFixed(d);if(r.includes('.'))r=r.replace(/\.?0+$/,'');return r.replace('.',',')};
+const mmss=ms=>{const s=Math.max(0,Math.floor(ms/1000));return Math.floor(s/60)+':'+String(s%60).padStart(2,'0')};
+let toastT;function toast(t,ms=3500){const e=$('#toast');e.textContent=t;e.hidden=false;clearTimeout(toastT);toastT=setTimeout(()=>e.hidden=true,ms)}
+
+/* ---------- navigation ---------- */
+function show(v){$$('main>section').forEach(s=>s.hidden=s.id!=='v-'+v);$$('nav button').forEach(b=>b.setAttribute('aria-current',b.dataset.v===v));store.set('tab',v);if(v==='doses')renderDoses();}
+$$('nav button').forEach(b=>b.addEventListener('click',()=>show(b.dataset.v)));
+
+/* ---------- audio ---------- */
+let ctx=null,master=null,noiseBuf=null;
+function audio(){
+  if(!ctx){const AC=window.AudioContext||window.webkitAudioContext;ctx=new AC();master=ctx.createGain();master.gain.value=+$('#vol').value;master.connect(ctx.destination);
+    const n=ctx.sampleRate*2;noiseBuf=ctx.createBuffer(1,n,ctx.sampleRate);const d=noiseBuf.getChannelData(0);let b=0;for(let i=0;i<n;i++){const w=Math.random()*2-1;b=0.97*b+0.03*w;d[i]=b*6}}
+  if(ctx.state!=='running')ctx.resume();return ctx}
+function thump(t,f,dur,g){const o=ctx.createOscillator(),gn=ctx.createGain(),lp=ctx.createBiquadFilter();lp.type='lowpass';lp.frequency.value=f*3;o.type='sine';o.frequency.setValueAtTime(f*1.6,t);o.frequency.exponentialRampToValueAtTime(f,t+dur*.5);gn.gain.setValueAtTime(0.0001,t);gn.gain.exponentialRampToValueAtTime(g,t+0.012);gn.gain.exponentialRampToValueAtTime(0.0001,t+dur);o.connect(lp);lp.connect(gn);gn.connect(master);o.start(t);o.stop(t+dur+0.02);
+  const n=ctx.createBufferSource(),ng=ctx.createGain(),bp=ctx.createBiquadFilter();n.buffer=noiseBuf;bp.type='bandpass';bp.frequency.value=f*2.2;bp.Q.value=1.2;ng.gain.setValueAtTime(0.0001,t);ng.gain.exponentialRampToValueAtTime(g*.5,t+0.008);ng.gain.exponentialRampToValueAtTime(0.0001,t+dur*.7);n.connect(bp);bp.connect(ng);ng.connect(master);n.start(t,Math.random());n.stop(t+dur)}
+function heart(t){thump(t,62,0.16,0.9);thump(t+0.13,88,0.11,0.6)}       // « poum-poum » : B1 puis B2
+function breath(t,dur=1.0){ // inspiration (souffle) puis expiration plus douce
+  const mk=(st,d,f1,f2,g)=>{const n=ctx.createBufferSource(),bp=ctx.createBiquadFilter(),gn=ctx.createGain();n.buffer=noiseBuf;n.loop=true;bp.type='bandpass';bp.Q.value=0.8;bp.frequency.setValueAtTime(f1,st);bp.frequency.linearRampToValueAtTime(f2,st+d);gn.gain.setValueAtTime(0.0001,st);gn.gain.exponentialRampToValueAtTime(g,st+d*.35);gn.gain.exponentialRampToValueAtTime(0.0001,st+d);n.connect(bp);bp.connect(gn);gn.connect(master);n.start(st,Math.random());n.stop(st+d+0.05)};
+  mk(t,dur,700,1500,0.55);mk(t+dur+0.1,dur*1.2,1100,500,0.25)}
+function beep(t,f=880,d=0.12,g=0.4){const o=ctx.createOscillator(),gn=ctx.createGain();o.frequency.value=f;gn.gain.setValueAtTime(0.0001,t);gn.gain.exponentialRampToValueAtTime(g,t+0.01);gn.gain.exponentialRampToValueAtTime(0.0001,t+d);o.connect(gn);gn.connect(master);o.start(t);o.stop(t+d+0.02)}
+$('#vol').addEventListener('input',e=>{if(master)master.gain.value=+e.target.value;store.set('vol',+e.target.value)});
+
+/* ---------- voix ---------- */
+let voiceOn=store.get('voice',true),frVoice=null;
+function pickVoice(){const vs=speechSynthesis.getVoices().filter(v=>/^fr/i.test(v.lang));frVoice=vs.find(v=>/fr[-_]FR/i.test(v.lang)&&/(Amélie|Thomas|Audrey|Aurélie|Marie|Google)/i.test(v.name))||vs.find(v=>/fr[-_]FR/i.test(v.lang))||vs[0]||null}
+if('speechSynthesis' in window){pickVoice();speechSynthesis.onvoiceschanged=pickVoice}
+function say(t,urgent){if(!voiceOn||!('speechSynthesis' in window))return;try{if(urgent)speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(t);u.lang='fr-FR';if(frVoice)u.voice=frVoice;u.rate=1.08;u.volume=1;speechSynthesis.speak(u)}catch(e){}}
+function setVoiceSeg(){$$('#voiceSeg button').forEach(b=>b.setAttribute('aria-pressed',(b.dataset.v==='1')===voiceOn))}
+$$('#voiceSeg button').forEach(b=>b.addEventListener('click',()=>{voiceOn=b.dataset.v==='1';store.set('voice',voiceOn);setVoiceSeg();if(voiceOn)say('Voix activée',true)}));setVoiceSeg();
+
+/* ---------- écran allumé ---------- */
+let wakeLock=null,noSleepVid=null;
+async function keepAwake(){
+  try{if('wakeLock' in navigator){wakeLock=await navigator.wakeLock.request('screen');$('#wl').textContent='Écran : reste allumé';wakeLock.addEventListener('release',()=>{wakeLock=null});return}}catch(e){}
+  try{ // repli : vidéo muette en boucle (technique NoSleep)
+    if(!noSleepVid){noSleepVid=document.createElement('video');noSleepVid.setAttribute('playsinline','');noSleepVid.setAttribute('muted','');noSleepVid.muted=true;noSleepVid.loop=true;noSleepVid.style.cssText='position:fixed;width:1px;height:1px;opacity:0;pointer-events:none';
+      const c=document.createElement('canvas');c.width=c.height=2;const g=c.getContext('2d');let k=0;setInterval(()=>{g.fillStyle=k++%2?'#000':'#010101';g.fillRect(0,0,2,2)},1000);
+      if(c.captureStream){noSleepVid.srcObject=c.captureStream(1)}document.body.appendChild(noSleepVid)}
+    await noSleepVid.play();$('#wl').textContent='Écran : reste allumé'}catch(e){$('#wl').textContent='Écran : réglage iPhone'}
+}
+document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'&&(wakeArmed))keepAwake()});
+let wakeArmed=false;
+document.addEventListener('pointerdown',()=>{if(!wakeArmed){wakeArmed=true;keepAwake()}},{once:false,passive:true});
+
+/* ---------- FRÉQUENCE (tap) ---------- */
+const REF={dogL:{n:'Chien > 20 kg',lo:60,hi:120},dogS:{n:'Chien < 20 kg',lo:70,hi:160},pup:{n:'Chiot',lo:120,hi:220},cat:{n:'Chat',lo:140,hi:220}};
+let sp=store.get('sp','dogS'),taps=[],lastBpm=null;
+function setSp(v){sp=v;store.set('sp',v);$$('#spSeg button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.sp===v));const r=REF[v];$('#refTxt').textContent=r.n+' : '+r.lo+' à '+r.hi+' bpm';$('#zone').style.left=(r.lo/300*100)+'%';$('#zone').style.width=((r.hi-r.lo)/300*100)+'%';paintBpm()}
+$$('#spSeg button').forEach(b=>b.addEventListener('click',()=>setSp(b.dataset.sp)));
+function paintBpm(){const st=$('#status'),mk=$('#mk');if(lastBpm==null){st.textContent='';mk.style.display='none';return}
+  const r=REF[sp];mk.style.display='block';mk.style.left=Math.min(100,lastBpm/300*100)+'%';
+  if(lastBpm<r.lo){st.textContent='Bradycardie';st.style.color='var(--blue)'}else if(lastBpm>r.hi){st.textContent='Tachycardie';st.style.color='var(--warn)'}else{st.textContent='Dans les normes';st.style.color='var(--ok)'}}
+const tapEl=$('#tap');
+tapEl.addEventListener('pointerdown',e=>{e.preventDefault();const t=performance.now();
+  if(taps.length&&t-taps[taps.length-1]>15000)taps=[];
+  taps.push(t);if(taps.length>6)taps.shift();
+  tapEl.classList.add('beat');setTimeout(()=>tapEl.classList.remove('beat'),90);
+  try{audio();beep(ctx.currentTime,1200,0.05,0.15)}catch(_){}
+  if(taps.length<2){$('#taphint').textContent=lastBpm!=null?'Nouvelle mesure… continuez':'Continuez à taper…';return}
+  const bpm=60000*(taps.length-1)/(taps[taps.length-1]-taps[0]);
+  if(bpm<5||bpm>300){$('#taphint').textContent='Hors plage (5 à 300 bpm)';return}
+  lastBpm=Math.round(bpm);$('#bpm').textContent=lastBpm;
+  $('#taphint').textContent=taps.length<6?'Moyenne sur '+taps.length+' taps… continuez':'Moyenne des 6 derniers taps';paintBpm()});
+tapEl.addEventListener('click',e=>e.preventDefault());
+setInterval(()=>{if(taps.length&&performance.now()-taps[taps.length-1]>15000){taps=[];if(lastBpm!=null)$('#taphint').textContent='Dernier résultat. Tapez pour une nouvelle mesure'}},1000);
+
+/* ---------- DOSES (RECOVER 2024) ---------- */
+const DRUGS=[
+ {k:'epiL',n:'Adrénaline dose faible',d:0.01,u:'mg',c:1,cu:'mg/mL',m:'IV/IO un cycle sur deux (toutes les 3 à 5 min). Voie intratrachéale : 0,02 à 0,1 mg/kg dilué.',ep:1},
+ {k:'epiH',n:'Adrénaline dose forte',d:0.1,u:'mg',c:1,cu:'mg/mL',m:'À envisager seulement si RCP prolongée (> 10 min).',ep:1},
+ {k:'vaso',n:'Vasopressine',d:0.8,u:'UI',c:20,cu:'UI/mL',m:'IV/IO toutes les 3 à 5 min, en remplacement ou en alternance avec l’adrénaline.'},
+ {k:'atro',n:'Atropine',d:0.05,u:'mg',c:0.5,cu:'mg/mL',m:'Asystolie ou AESP avec tonus vagal élevé suspecté. Peut être répétée toutes les 3 à 5 min.'},
+ {k:'amio',n:'Amiodarone',d:5,u:'mg',c:50,cu:'mg/mL',m:'FV / TV sans pouls réfractaire au choc. IV lente.'},
+ {k:'lido',n:'Lidocaïne',d:2,u:'mg',c:20,cu:'mg/mL',m:'FV / TV sans pouls réfractaire, chien (si pas d’amiodarone). IV lente.',dog:1},
+ {k:'esmo',n:'Esmolol',d:0.5,u:'mg',c:10,cu:'mg/mL',m:'FV réfractaire : bolus IV en 3 à 5 min puis 50 µg/kg/min.'},
+ {k:'nalo',n:'Naloxone',d:0.04,u:'mg',c:0.4,cu:'mg/mL',m:'Antagonisation des opioïdes.'},
+ {k:'flum',n:'Flumazénil',d:0.01,u:'mg',c:0.1,cu:'mg/mL',m:'Antagonisation des benzodiazépines.'},
+ {k:'atip',n:'Atipamézole',d:0.1,u:'mg',c:5,cu:'mg/mL',m:'Antagonisation des α2-agonistes (100 µg/kg).'},
+ {k:'bica',n:'Bicarbonate de sodium 8,4 %',d:1,u:'mEq',c:1,cu:'mEq/mL',m:'Après RCP prolongée (> 10 à 15 min) ou hyperkaliémie. IV lente.'},
+ {k:'calc',n:'Gluconate de calcium 10 %',d:50,u:'mg',c:100,cu:'mg/mL',m:'Hypocalcémie ou hyperkaliémie documentée uniquement. IV lente.'}
+];
+let conc=store.get('conc',{});
+const cOf=d=>conc[d.k]||d.c;
+function doseHtml(w,species){
+  if(!(w>0))return '<p class="note" style="margin-top:14px">Saisissez le poids pour calculer les doses.</p>';
+  const rows=DRUGS.filter(d=>!(d.dog&&species==='cat')).map(d=>{const amt=d.d*w,c=cOf(d),ml=amt/c;
+    return `<div class="dose ${d.ep?'ep':''}"><div class="n">${d.n}</div><div class="v">${fmt(ml)} mL</div><div class="m">${fmt(d.d,3)} ${d.u}/kg = ${fmt(amt)} ${d.u}</div><div class="c"><button data-conc="${d.k}">${fmt(c,3)} ${d.cu}</button></div><div class="m" style="grid-column:1/-1">${d.m}</div></div>`}).join('');
+  const J=(a,b)=>fmt(a*w,0)+' à '+fmt(b*w,0)+' J';
+  return `<div class="warnbox" style="margin:12px 0">Doses RECOVER 2024 calculées pour ${fmt(w)} kg. À valider par le vétérinaire. Touchez une concentration pour l’adapter à votre flacon.</div>
+  <div class="dl">${rows}</div>
+  <h2>Défibrillation (FV / TV sans pouls)</h2>
+  <div class="dl">
+   <div class="dose"><div class="n">Biphasique externe</div><div class="v">${J(2,4)}</div><div class="m" style="grid-column:1/-1">2 à 4 J/kg</div></div>
+   <div class="dose"><div class="n">Biphasique interne</div><div class="v">${J(0.2,0.4)}</div><div class="m" style="grid-column:1/-1">0,2 à 0,4 J/kg</div></div>
+   <div class="dose"><div class="n">Monophasique externe</div><div class="v">${J(4,6)}</div><div class="m" style="grid-column:1/-1">4 à 6 J/kg</div></div>
+   <div class="dose"><div class="n">Monophasique interne</div><div class="v">${J(0.5,1)}</div><div class="m" style="grid-column:1/-1">0,5 à 1 J/kg</div></div>
+  </div>
+  <p class="note">Un seul choc puis reprise immédiate des compressions pour un cycle complet de 2 min. Doubler l’énergie si échec au choc suivant.</p>
+  <h2>Ventilation</h2>
+  <div class="dose"><div class="n">Volume courant (~10 mL/kg)</div><div class="v">${fmt(10*w,0)} mL</div><div class="m" style="grid-column:1/-1">10 ventilations/min, Ti 1 s. FiO₂ 100 %.</div></div>
+  <p class="note">Sources : RECOVER 2024 (Burkitt-Creedon et al., JVECC 2024) et tableau de doses RECOVER 2024.</p>`}
+function renderDoses(){const w=parseFloat(String($('#w2').value).replace(',','.'));$('#doseOut').innerHTML=doseHtml(w,$('#sp2').value)}
+function renderSheet(){$('#doseSheet').innerHTML=doseHtml(run.w,run.sp)}
+['input','change'].forEach(ev=>{$('#w2').addEventListener(ev,()=>{$('#w').value=$('#w2').value;renderDoses()});$('#sp2').addEventListener(ev,()=>{$('#sp').value=$('#sp2').value;renderDoses()});$('#w').addEventListener(ev,()=>{$('#w2').value=$('#w').value});$('#sp').addEventListener(ev,()=>{$('#sp2').value=$('#sp').value})});
+let concKey=null;
+document.addEventListener('click',e=>{const b=e.target.closest('[data-conc]');if(!b)return;const d=DRUGS.find(x=>x.k===b.dataset.conc);concKey=d.k;$('#concT').textContent=d.n;$('#concL').textContent='Concentration de votre flacon ('+d.cu+'), défaut '+fmt(d.c,3);$('#concIn').value=cOf(d);$('#concSheet').hidden=false});
+$('#concOk').onclick=()=>{const v=parseFloat(String($('#concIn').value).replace(',','.'));if(v>0){conc[concKey]=v;store.set('conc',conc)}$('#concSheet').hidden=true;renderDoses();if(run.on)renderSheet();updEpi()};
+$('#concReset').onclick=()=>{delete conc[concKey];store.set('conc',conc);$('#concSheet').hidden=true;renderDoses();if(run.on)renderSheet();updEpi()};
+$('#concCancel').onclick=()=>$('#concSheet').hidden=true;
+
+/* ---------- RCP ---------- */
+let mode=store.get('mode','intub');
+function setMode(m){mode=m;store.set('mode',m);$$('#modeSeg button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.m===m))}
+$$('#modeSeg button').forEach(b=>b.addEventListener('click',()=>setMode(b.dataset.m)));
+const run={on:false};
+const CYCLE=120000;
+function epiDoseTxt(){const d=DRUGS[0];if(!(run.w>0))return '';return fmt(d.d*run.w/cOf(d))+' mL ('+fmt(d.d*run.w)+' mg)'}
+function epiSpeak(){const d=DRUGS[0];if(!(run.w>0))return 'Adrénaline à injecter.';return 'Adrénaline à injecter : '+fmt(d.d*run.w/cOf(d))+' millilitre.'}
+function updEpi(){$('#epiDose').textContent=epiDoseTxt()}
+
+function startRCP(){
+  const w=parseFloat(String($('#w').value).replace(',','.'));
+  audio();keepAwake();
+  Object.assign(run,{on:true,w:w>0?w:null,sp:$('#sp').value,mode,rate:+$('#rate').value,pdur:+$('#pdur').value*1000,
+    t0:Date.now(),cycle:1,phase:'comp',cycElapsed:0,lastTick:Date.now(),pauseT0:0,epi:null,warned:false,
+    nextBeat:ctx.currentTime+0.6,nextBreath:ctx.currentTime+3,ventEnd:0,cnt:0,susp:false});
+  $('#rcpSetup').hidden=true;$('#rcpRun').hidden=false;
+  $('#wTag').textContent=run.w?fmt(run.w)+' kg':'poids ?';updEpi();renderSheet();updModeBtn();
+  say('Début de la réanimation. Compressions. '+(run.mode==='r302'?'Trente compressions, puis deux ventilations.':'Ventilez dix fois par minute.')+' Dès l\'accès vasculaire, adrénaline.',true);
+  setPhase('comp');
+}
+function updModeBtn(){$('#modeBtn').textContent=run.mode==='r302'?'Patient intubé : passer en ventilation continue':'Repasser en 30:2 (non intubé)'}
+$('#modeBtn').onclick=()=>{run.mode=run.mode==='r302'?'intub':'r302';run.cnt=0;run.nextBreath=ctx.currentTime+1;updModeBtn();if(run.phase==='vent')setPhase('comp');say(run.mode==='intub'?'Mode intubé : compressions continues, dix ventilations par minute.':'Mode trente deux.',true)};
+$('#start').onclick=startRCP;
+$('#testSound').onclick=()=>{audio();const t=ctx.currentTime+0.1;heart(t);heart(t+0.55);breath(t+1.3);say('Test de la voix. Pause, vérifiez le pouls.',true);keepAwake()};
+
+function setPhase(p,sub){run.phase=p;const el=$('#phase');el.className=p;
+  const T={comp:'Compressions',vent:'Ventilez ×2',pause:'Pause : contrôle',susp:'Suspendu'};
+  $('#phT').innerHTML='<span id="pulse"></span>'+T[p];
+  $('#phS').textContent=sub||'';
+  $('#count').textContent='';
+  $('#checks').hidden=p!=='pause';
+  $('#resumeBtn').disabled=p==='comp';$('#pauseNow').disabled=p==='pause'||p==='susp';
+  $('#suspBtn').textContent=p==='susp'?'Reprendre la RCP':'Suspendre';
+}
+function enterPause(){
+  run.pauseT0=Date.now();run.warned=false;
+  const sinceEpi=run.epi?Date.now()-run.epi:Infinity;
+  const epiDue=sinceEpi>=3*60000;
+  const d=DRUGS[0];
+  const items=['<b>Changez de masseur</b>','<b>ECG</b> + palpation du <b>pouls</b> fémoral (&lt; 10 s)','<b>POCUS cardiaque</b> bref (contractilité, épanchement)',
+   'Rythme choquable (FV/TV sans pouls) : <b>défibrillation</b> '+(run.w?fmt(2*run.w,0)+' à '+fmt(4*run.w,0)+' J biphasique':'2 à 4 J/kg biphasique'),
+   epiDue?'<b>Adrénaline maintenant</b> '+(run.w?epiDoseTxt():'0,01 mg/kg'):'Adrénaline : prochaine dans '+mmss(3*60000-sinceEpi),
+   'Rechercher une cause réversible (hypovolémie, hypoxie, K+, Ca, H+, pneumothorax, tamponnade)'];
+  $('#checks').innerHTML=items.map(i=>'<li>'+i+'</li>').join('');
+  setPhase('pause','Reprise automatique dans '+(run.pdur/1000)+' s');
+  const t=ctx.currentTime+0.05;beep(t,660,0.2);beep(t+0.25,660,0.2);
+  say('Pause. Changez de masseur. Vérifiez le pouls et l\'ECG. Échographie cardiaque.'+(epiDue?' '+epiSpeak():''),true);
+}
+function resume(spk=true){run.warned=false;run.cycle+=run.phase==='pause'?1:0;run.cycElapsed=run.phase==='pause'?0:run.cycElapsed;run.cnt=0;run.nextBeat=ctx.currentTime+0.4;run.nextBreath=ctx.currentTime+2;run.lastTick=Date.now();setPhase('comp');if(spk)say('Reprenez les compressions.',true)}
+$('#resumeBtn').onclick=()=>{if(run.phase==='susp'){run.phase='x';}resume()};
+$('#pauseNow').onclick=()=>enterPause();
+$('#suspBtn').onclick=()=>{if(run.phase==='susp'){run.cnt=0;run.nextBeat=ctx.currentTime+0.4;run.lastTick=Date.now();setPhase('comp');say('Reprise des compressions.',true)}else{setPhase('susp','Compressions arrêtées, le chronomètre total continue');say('RCP suspendue.',true)}};
+$('#stopBtn').onclick=()=>{if(!confirmStop())return};
+let stopArm=0;function confirmStop(){if(Date.now()-stopArm<3000){run.on=false;$('#rcpRun').hidden=true;$('#rcpSetup').hidden=false;say('Fin de la réanimation. Durée totale '+Math.floor((Date.now()-run.t0)/60000)+' minutes.',true);toast('RCP terminée : durée '+mmss(Date.now()-run.t0),6000);return true}stopArm=Date.now();toast('Touchez encore « Terminer » pour confirmer');return false}
+$('#epiBtn').onclick=()=>{run.epi=Date.now();toast('Adrénaline notée. Rappel dans 3 à 5 min');tick()};
+$('#dosesBtn').onclick=()=>{renderSheet();$('#sheet').hidden=false};
+$('#closeSheet').onclick=()=>$('#sheet').hidden=true;
+$('#sheet').addEventListener('click',e=>{if(e.target.id==='sheet')$('#sheet').hidden=true});
+
+function pulseVis(at){const ms=Math.max(0,(at-ctx.currentTime)*1000);setTimeout(()=>{const p=$('#pulse');if(p){p.classList.add('on');setTimeout(()=>p.classList.remove('on'),120)}},ms)}
+function tick(){
+  if(!run.on)return;
+  const now=Date.now(),dt=now-run.lastTick;run.lastTick=now;
+  $('#tTot').textContent=mmss(now-run.t0);
+  if(run.epi){$('#tEpi').textContent=mmss(now-run.epi);$('#epiCard').classList.toggle('due',now-run.epi>=3*60000)}else{$('#tEpi').textContent='—';$('#epiCard').classList.add('due')}
+  const look=ctx.currentTime+0.15,ivl=60/run.rate;
+  // ventilation continue en mode intubé (y compris pendant la pause)
+  if(run.mode==='intub'&&run.phase!=='susp'){while(run.nextBreath<look){breath(run.nextBreath,1.0);run.nextBreath+=6}}
+  if(run.phase==='comp'||run.phase==='vent'){
+    run.cycElapsed+=dt;
+    if(run.phase==='comp'){
+      while(run.nextBeat<look){heart(run.nextBeat);pulseVis(run.nextBeat);run.nextBeat+=ivl;
+        if(run.mode==='r302'){run.cnt++;const c=run.cnt;setTimeout(()=>{if(run.phase==='comp')$('#count').textContent=c},Math.max(0,(run.nextBeat-ivl-ctx.currentTime)*1000));
+          if(run.cnt>=30){const t=run.nextBeat;run.ventEnd=t+3.6;run.phase='vent';breath(t+0.2,0.9);breath(t+2.0,0.9);setTimeout(()=>{if(run.phase==='vent'){setPhase('vent','2 ventilations de 1 s');say('Ventilez deux fois.')}},Math.max(0,(t-ctx.currentTime)*1000));run.cnt=0;break}}
+      }
+    }else if(ctx.currentTime>=run.ventEnd){run.nextBeat=ctx.currentTime+0.05;setPhase('comp')}
+    const left=CYCLE-run.cycElapsed;
+    $('#tCycL').textContent='Fin du cycle';$('#tCyc').textContent=mmss(left+999);
+    $('#cyc').textContent='Cycle '+run.cycle+' · '+(run.mode==='r302'?'30:2 non intubé':'intubé, 10 vent./min');
+    if(!run.warned&&left<=10000){run.warned=true;say('Dix secondes. Préparez le changement de masseur.')}
+    if(left<=0&&run.phase==='comp')enterPause();
+  }else if(run.phase==='pause'){
+    const pl=run.pdur-(now-run.pauseT0);
+    $('#tCycL').textContent='Pause';$('#tCyc').textContent=mmss(pl+999);
+    $('#phS').textContent='Reprise automatique dans '+Math.ceil(Math.max(0,pl)/1000)+' s';
+    if(pl<=3000&&!run.warned){run.warned=true;const t=ctx.currentTime+0.05;beep(t,990,0.1);}
+    if(pl<=0)resume();
+  }
+}
+setInterval(tick,40);
+
+/* ---------- init ---------- */
+$('#vol').value=store.get('vol',0.9);setMode(mode);setSp(sp);show(store.get('tab','fc'));
+if('serviceWorker' in navigator&&location.protocol==='https:'){navigator.serviceWorker.register('sw.js').catch(()=>{})}
+}
+</script>
+</body>
+</html>
