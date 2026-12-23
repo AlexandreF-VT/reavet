@@ -456,7 +456,9 @@ setInterval(tick,40);
 
 /* ---------- init ---------- */
 $('#vol').value=store.get('vol',0.9);setMode(mode);setSp(sp);show(store.get('tab','fc'));
-if('serviceWorker' in navigator&&location.protocol==='https:'){navigator.serviceWorker.register('sw.js').catch(()=>{})}
+if('serviceWorker' in navigator&&location.protocol==='https:'){navigator.serviceWorker.register('sw.js',{updateViaCache:'none'}).catch(()=>{});
+  // demande au téléphone de ne pas effacer la copie hors connexion
+  if(navigator.storage&&navigator.storage.persist)navigator.storage.persist().catch(()=>{})}
 }
 </script>
 </body>
